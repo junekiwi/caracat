@@ -249,7 +249,7 @@ fn main() -> Result<()> {
 
     let prefixes = input
         .lines()
-        .flatten()
+        .map_while(Result::ok)
         .flat_map(|line| IpNetwork::from_str(&line))
         .collect();
 
