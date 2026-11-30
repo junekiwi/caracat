@@ -85,9 +85,7 @@ impl Sender {
 
         info!(
             "src_mac={} dst_mac_v4={} dst_mac_v6={}",
-            src_mac.to_string(),
-            dst_mac_v4.to_string(),
-            dst_mac_v6.to_string()
+            src_mac, dst_mac_v4, dst_mac_v6
         );
         info!("src_ip_v4={} src_ip_v6={}", src_ip_v4, src_ip_v6);
 

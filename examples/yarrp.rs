@@ -23,7 +23,6 @@ use ip_network::IpNetwork;
 use libm::{exp, lgamma, log};
 use log::LevelFilter;
 use log::{error, info};
-use permutation_iterator::Permutor;
 use pnet::util::MacAddr;
 use rand::rngs::SmallRng;
 use rand::{Rng, SeedableRng};
@@ -61,16 +60,78 @@ impl From<ProbeType> for L4 {
     }
 }
 
+/// Pseudo-random permutation of `0..n` in constant memory, so that the probing space is
+/// never materialized: a full-period LCG modulo the next power of two (`a ≡ 1 mod 4`,
+/// `c` odd), whose output goes through a bijective mix (the low bits of a power-of-two
+/// LCG are not random), and the values `>= n` are skipped (cycle walking).
+struct Permutation {
+    n: u64,
+    bits: u32,
+    mask: u64,
+    a: u64,
+    c: u64,
+    m1: u64,
+    m2: u64,
+    state: u64,
+    emitted: u64,
+}
+
+impl Permutation {
+    fn new(n: u64, seed: u64) -> Permutation {
+        let size = n.max(1).next_power_of_two();
+        let mut rng = SmallRng::seed_from_u64(seed);
+        Permutation {
+            n,
+            bits: size.trailing_zeros(),
+            mask: size - 1,
+            a: (rng.gen::<u64>() << 2) | 1,
+            c: rng.gen::<u64>() | 1,
+            m1: rng.gen::<u64>() | 1,
+            m2: rng.gen::<u64>() | 1,
+            state: rng.gen::<u64>() & (size - 1),
+            emitted: 0,
+        }
+    }
+
+    /// A bijection of `0..2^bits` (xorshifts and odd multiplications modulo `2^bits`).
+    fn mix(&self, mut x: u64) -> u64 {
+        let shift = self.bits / 2 + 1;
+        x ^= x >> shift;
+        x = x.wrapping_mul(self.m1) & self.mask;
+        x ^= x >> shift;
+        x = x.wrapping_mul(self.m2) & self.mask;
+        x ^ (x >> shift)
+    }
+}
+
+impl Iterator for Permutation {
+    type Item = u64;
+
+    fn next(&mut self) -> Option<u64> {
+        if self.emitted == self.n {
+            return None;
+        }
+        loop {
+            let value = self.mix(self.state);
+            self.state = self.a.wrapping_mul(self.state).wrapping_add(self.c) & self.mask;
+            if value < self.n {
+                self.emitted += 1;
+                return Some(value);
+            }
+        }
+    }
+}
+
 /// Iterates randomly over the (prefix, ttl) space.
 struct ProbingSpace {
-    permutor: Permutor,
+    permutor: Permutation,
     prefixes: Vec<IpNetwork>,
     ttls: Vec<u8>,
 }
 
 impl ProbingSpace {
     pub fn new(prefixes: Vec<IpNetwork>, ttls: Vec<u8>, seed: u64) -> ProbingSpace {
-        let permutor = Permutor::new_with_u64_key((prefixes.len() * ttls.len()) as u64, seed);
+        let permutor = Permutation::new((prefixes.len() * ttls.len()) as u64, seed);
         ProbingSpace {
             permutor,
             prefixes,
