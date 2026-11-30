@@ -1,4 +1,4 @@
-name: CI
+name: CICD
 
 on:
   push:
@@ -32,3 +32,14 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --locked
+
+  # crates.io release and GitHub Release on version tags (vX.Y.Z)
+  crate:
+    needs: [ rust, macos ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write   # GitHub Release
+      id-token: write   # crates.io Trusted Publishing
+    uses: nxthdr/.github/.github/workflows/crate.yml@main
+    with:
+      apt-packages: libpcap-dev
