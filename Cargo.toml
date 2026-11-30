@@ -2,7 +2,7 @@
 name = "caracat"
 version = "2.0.0"
 description = "A fast ICMP/UDP IPv4/v6 Paris traceroute and ping engine."
-repository = "https://github.com/maxmouchet/caracat"
+repository = "https://github.com/nxthdr/caracat"
 license = "MIT"
 authors = ["Maxime Mouchet <max@maxmouchet.com>"]
 categories = [
