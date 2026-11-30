@@ -34,7 +34,7 @@ fn poisson_pmf(k: f64, lambda: f64) -> f64 {
     exp(k * log(lambda) - lgamma(k + 1.0) - lambda)
 }
 
-#[allow(non_camel_case_types)]
+#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
 #[derive(Copy, Clone, Debug, Display, clap::ValueEnum)]
 #[strum(serialize_all = "lowercase")]
 enum ProbeType {
@@ -91,10 +91,7 @@ impl Iterator for ProbingSpace {
     type Item = (IpNetwork, u8);
 
     fn next(&mut self) -> Option<Self::Item> {
-        match self.permutor.next() {
-            Some(index) => Some(self.get(index as usize)),
-            None => None,
-        }
+        self.permutor.next().map(|index| self.get(index as usize))
     }
 }
 
