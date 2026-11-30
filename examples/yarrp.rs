@@ -25,7 +25,7 @@ use log::LevelFilter;
 use log::{error, info};
 use pnet::util::MacAddr;
 use rand::rngs::SmallRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use strum::Display;
 
 // http://www.masaers.com/2013/10/08/Implementing-Poisson-pmf.html
@@ -84,11 +84,11 @@ impl Permutation {
             n,
             bits: size.trailing_zeros(),
             mask: size - 1,
-            a: (rng.gen::<u64>() << 2) | 1,
-            c: rng.gen::<u64>() | 1,
-            m1: rng.gen::<u64>() | 1,
-            m2: rng.gen::<u64>() | 1,
-            state: rng.gen::<u64>() & (size - 1),
+            a: (rng.random::<u64>() << 2) | 1,
+            c: rng.random::<u64>() | 1,
+            m1: rng.random::<u64>() | 1,
+            m2: rng.random::<u64>() | 1,
+            state: rng.random::<u64>() & (size - 1),
             emitted: 0,
         }
     }
@@ -295,7 +295,7 @@ fn main() -> Result<()> {
     }
 
     let mut rng = match args.seed {
-        None => SmallRng::from_entropy(),
+        None => rand::make_rng(),
         Some(seed) => SmallRng::seed_from_u64(seed),
     };
 
@@ -311,7 +311,7 @@ fn main() -> Result<()> {
         .flat_map(|line| IpNetwork::from_str(&line))
         .collect();
 
-    let space = ProbingSpace::new(prefixes, ttls, rng.gen());
+    let space = ProbingSpace::new(prefixes, ttls, rng.random());
 
     let mut probes: Box<dyn Iterator<Item = Probe>>;
     probes = Box::new(space.map(|(prefix, ttl)| Probe {
@@ -326,7 +326,7 @@ fn main() -> Result<()> {
     if lambda > 0. {
         probes = Box::new(probes.filter(move |probe| {
             let p = poisson_pmf(probe.ttl as f64, lambda);
-            rng.gen::<f64>() <= p
+            rng.random::<f64>() <= p
         }));
     }
 
