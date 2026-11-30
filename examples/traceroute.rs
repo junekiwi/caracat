@@ -109,7 +109,6 @@ fn main() -> Result<()> {
         Ok(addr) => addr,
         Err(_) => lookup_host(&host)
             .unwrap()
-            .into_iter()
             .filter(|addr| !(addr.is_ipv4() && args.ipv6))
             .find(|addr| !(addr.is_ipv6() && args.ipv4))
             .unwrap(),
