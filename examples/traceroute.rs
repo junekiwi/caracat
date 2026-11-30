@@ -111,8 +111,7 @@ fn main() -> Result<()> {
             .unwrap()
             .into_iter()
             .filter(|addr| !(addr.is_ipv4() && args.ipv6))
-            .filter(|addr| !(addr.is_ipv6() && args.ipv4))
-            .next()
+            .find(|addr| !(addr.is_ipv6() && args.ipv4))
             .unwrap(),
     };
 
@@ -140,35 +139,32 @@ fn main() -> Result<()> {
         };
         sender.send(&probe).unwrap();
 
-        match receiver.next_reply() {
-            Ok(reply) => {
-                if !reply.is_valid(instance_id) || reply.probe_dst_addr != addr {
-                    continue;
-                }
-                let host = if !args.do_not_resolve {
-                    lookup_addr(&reply.reply_src_addr).ok()
-                } else {
-                    None
-                };
-                let asn = irr
-                    .as_mut()
-                    .and_then(|mut irr| lookup_as(&mut irr, reply.reply_src_addr));
-                // TODO: Print [ASN*] only when -A is specified
-                // TODO: Print MPLS labels when -e is specified
-                // TODO: Do not print IP between parens if -n is specified
-                println!(
-                    "{:>2}  {} ({}) [{}] {:?}ms",
-                    reply.probe_ttl,
-                    host.unwrap_or(reply.reply_src_addr.to_string()),
-                    reply.reply_src_addr,
-                    asn.unwrap_or("*".to_string()),
-                    reply.rtt as f64 / 10.0
-                );
-                if reply.reply_src_addr == probe.dst_addr {
-                    break;
-                }
+        if let Ok(reply) = receiver.next_reply() {
+            if !reply.is_valid(instance_id) || reply.probe_dst_addr != addr {
+                continue;
             }
-            Err(_) => {}
+            let host = if !args.do_not_resolve {
+                lookup_addr(&reply.reply_src_addr).ok()
+            } else {
+                None
+            };
+            let asn = irr
+                .as_mut()
+                .and_then(|irr| lookup_as(irr, reply.reply_src_addr));
+            // TODO: Print [ASN*] only when -A is specified
+            // TODO: Print MPLS labels when -e is specified
+            // TODO: Do not print IP between parens if -n is specified
+            println!(
+                "{:>2}  {} ({}) [{}] {:?}ms",
+                reply.probe_ttl,
+                host.unwrap_or(reply.reply_src_addr.to_string()),
+                reply.reply_src_addr,
+                asn.unwrap_or("*".to_string()),
+                reply.rtt as f64 / 10.0
+            );
+            if reply.reply_src_addr == probe.dst_addr {
+                break;
+            }
         }
     }
 
