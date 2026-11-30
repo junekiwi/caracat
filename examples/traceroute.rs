@@ -9,7 +9,6 @@ use caracat::receiver::Receiver;
 use caracat::sender::Sender;
 use caracat::utilities::get_default_interface;
 use dns_lookup::{lookup_addr, lookup_host};
-use rand::{thread_rng, Rng};
 
 use irrc::{Connection, IrrClient, Query};
 use lazy_static::lazy_static;
@@ -94,7 +93,7 @@ fn main() -> Result<()> {
     env_logger::init();
     let args = Args::parse();
 
-    let instance_id = thread_rng().gen_range(0..u16::MAX);
+    let instance_id = rand::random_range(0..u16::MAX);
     let mut sender = Sender::new(&args.device, None, None, instance_id, false)?;
     let mut receiver = Receiver::new_interactive(&args.device, (args.wait * 1000.0) as i32)?;
 
